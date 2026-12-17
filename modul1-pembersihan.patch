@@ -1,0 +1,911 @@
+diff --git a/.env.example b/.env.example
+index b9bd7f2..e424e3f 100644
+--- a/.env.example
++++ b/.env.example
+@@ -1,4 +1,4 @@
+-APP_NAME=Laravel
++APP_NAME=PasarLokal
+ APP_ENV=local
+ APP_KEY=
+ APP_DEBUG=true
+diff --git a/HAPUS_ATAU_PINDAHKAN_DI_PROYEKMU.txt b/HAPUS_ATAU_PINDAHKAN_DI_PROYEKMU.txt
+deleted file mode 100644
+index ccf5eab..0000000
+--- a/HAPUS_ATAU_PINDAHKAN_DI_PROYEKMU.txt
++++ /dev/null
+@@ -1,13 +0,0 @@
+-Setelah menimpa file dari zip ini ke folder proyek, HAPUS file/folder lama berikut dari proyekmu
+-(salinannya sudah ada di _legacy_labborrow/ sebagai arsip):
+-
+-app/Models/Alat.php
+-app/Models/Peminjaman.php
+-app/Models/DetailPeminjaman.php
+-app/Http/Controllers/AlatController.php
+-app/Http/Controllers/PeminjamanController.php
+-app/Http/Controllers/Api/AlatApiController.php
+-resources/views/index.blade.php
+-resources/views/peminjaman/      (seluruh folder)
+-
+-Juga: jangan ikut menyertakan file .env saat mengumpulkan/membagikan proyek.
+diff --git a/app/Http/Controllers/AlatController.php b/app/Http/Controllers/AlatController.php
+deleted file mode 100644
+index 7422e18..0000000
+--- a/app/Http/Controllers/AlatController.php
++++ /dev/null
+@@ -1,74 +0,0 @@
+-<?php
+-
+-namespace App\Http\Controllers;
+-
+-use Illuminate\Http\Request;
+-use Illuminate\Support\Facades\DB;
+-use App\Models\Alat;
+-use App\Models\Peminjaman;
+-
+-class PeminjamanController extends Controller
+-{
+-    // Menampilkan riwayat peminjaman
+-    public function index()
+-    {
+-        $peminjaman = Peminjaman::with('detail.alat')
+-            ->latest()
+-            ->get();
+-
+-        return view('peminjaman.index', compact('peminjaman'));
+-    }
+-
+-    // Menampilkan formulir peminjaman
+-    public function create()
+-    {
+-        $alat = Alat::where('stok', '>', 0)->get();
+-
+-        return view('peminjaman.create', compact('alat'));
+-    }
+-
+-    // Menyimpan peminjaman
+-    public function store(Request $request)
+-    {
+-        $data = $request->validate([
+-            'nama_peminjam' => 'required|string|max:255',
+-            'nim' => 'required|string|max:30',
+-            'tanggal_pinjam' => 'required|date',
+-            'tanggal_kembali' => 'nullable|date|after_or_equal:tanggal_pinjam',
+-            'alat_id' => 'required|exists:alat,id',
+-            'jumlah' => 'required|integer|min:1'
+-        ]);
+-
+-        DB::transaction(function () use ($data) {
+-
+-            $alat = Alat::whereKey($data['alat_id'])
+-                ->lockForUpdate()
+-                ->firstOrFail();
+-
+-            if ($alat->stok < $data['jumlah']) {
+-                throw \Illuminate\Validation\ValidationException::withMessages([
+-                    'jumlah' => 'Stok alat tidak mencukupi.'
+-                ]);
+-            }
+-
+-            $peminjaman = Peminjaman::create([
+-                'nama_peminjam' => $data['nama_peminjam'],
+-                'nim' => $data['nim'],
+-                'tanggal_pinjam' => $data['tanggal_pinjam'],
+-                'tanggal_kembali' => $data['tanggal_kembali'] ?? null,
+-                'status' => 'Menunggu'
+-            ]);
+-
+-            $peminjaman->detail()->create([
+-                'alat_id' => $alat->id,
+-                'jumlah' => $data['jumlah']
+-            ]);
+-
+-            // Kurangi stok saat peminjaman diajukan
+-            $alat->decrement('stok', $data['jumlah']);
+-        });
+-
+-        return redirect()->route('peminjaman.index')
+-            ->with('success', 'Peminjaman berhasil diajukan!');
+-    }
+-}
+\ No newline at end of file
+diff --git a/app/Http/Controllers/Api/AlatApiController.php b/app/Http/Controllers/Api/AlatApiController.php
+deleted file mode 100644
+index a315815..0000000
+--- a/app/Http/Controllers/Api/AlatApiController.php
++++ /dev/null
+@@ -1,49 +0,0 @@
+-<?php
+-
+-namespace App\Http\Controllers\Api;
+-
+-use App\Http\Controllers\Controller;
+-use Illuminate\Http\Request;
+-use App\Models\Alat;
+-
+-class AlatApiController extends Controller
+-{
+-    // GET: Mengambil data alat
+-    public function index()
+-    {
+-        return response()->json([
+-            'status' => 'success',
+-            'data' => Alat::all()
+-        ], 200);
+-    }
+-
+-    // POST: Menambahkan data alat
+-    public function store(Request $request)
+-    {
+-        $data = $request->validate([
+-            'nama_alat' => 'required|string|max:255',
+-            'kategori' => 'required|string|max:100',
+-            'stok' => 'required|integer|min:0',
+-            'kondisi' => 'required|string'
+-        ]);
+-
+-        $alat = Alat::create($data);
+-
+-        return response()->json([
+-            'status' => 'success',
+-            'message' => 'Alat berhasil ditambahkan',
+-            'data' => $alat
+-        ], 201);
+-    }
+-
+-    // GET: Mengambil satu alat
+-    public function show($id)
+-    {
+-        $alat = Alat::findOrFail($id);
+-
+-        return response()->json([
+-            'status' => 'success',
+-            'data' => $alat
+-        ]);
+-    }
+-}
+\ No newline at end of file
+diff --git a/app/Http/Controllers/PeminjamanController.php b/app/Http/Controllers/PeminjamanController.php
+deleted file mode 100644
+index 8b3240a..0000000
+--- a/app/Http/Controllers/PeminjamanController.php
++++ /dev/null
+@@ -1,10 +0,0 @@
+-<?php
+-
+-namespace App\Http\Controllers;
+-
+-use Illuminate\Http\Request;
+-
+-class PeminjamanController extends Controller
+-{
+-    //
+-}
+diff --git a/app/Models/Alat.php b/app/Models/Alat.php
+deleted file mode 100644
+index 7158137..0000000
+--- a/app/Models/Alat.php
++++ /dev/null
+@@ -1,25 +0,0 @@
+-<?php
+-
+-namespace App\Models;
+-
+-use Illuminate\Database\Eloquent\Model;
+-
+-class Alat extends Model
+-{
+-    protected $table = 'alat';
+-
+-    protected $fillable = [
+-        'nama_alat',
+-        'kategori',
+-        'stok',
+-        'kondisi'
+-    ];
+-
+-    public function detailPeminjaman()
+-    {
+-        return $this->hasMany(
+-            DetailPeminjaman::class,
+-            'alat_id'
+-        );
+-    }
+-}
+\ No newline at end of file
+diff --git a/app/Models/DetailPeminjaman.php b/app/Models/DetailPeminjaman.php
+deleted file mode 100644
+index 8db915e..0000000
+--- a/app/Models/DetailPeminjaman.php
++++ /dev/null
+@@ -1,26 +0,0 @@
+-<?php
+-
+-namespace App\Models;
+-
+-use Illuminate\Database\Eloquent\Model;
+-
+-class DetailPeminjaman extends Model
+-{
+-    protected $table = 'detail_peminjaman';
+-
+-    protected $fillable = [
+-        'peminjaman_id',
+-        'alat_id',
+-        'jumlah'
+-    ];
+-
+-    public function alat()
+-    {
+-        return $this->belongsTo(Alat::class);
+-    }
+-
+-    public function peminjaman()
+-    {
+-        return $this->belongsTo(Peminjaman::class);
+-    }
+-}
+\ No newline at end of file
+diff --git a/app/Models/Peminjaman.php b/app/Models/Peminjaman.php
+deleted file mode 100644
+index ac98dc7..0000000
+--- a/app/Models/Peminjaman.php
++++ /dev/null
+@@ -1,26 +0,0 @@
+-<?php
+-
+-namespace App\Models;
+-
+-use Illuminate\Database\Eloquent\Model;
+-
+-class Peminjaman extends Model
+-{
+-    protected $table = 'peminjaman';
+-
+-    protected $fillable = [
+-        'nama_peminjam',
+-        'nim',
+-        'tanggal_pinjam',
+-        'tanggal_kembali',
+-        'status'
+-    ];
+-
+-    public function detail()
+-    {
+-        return $this->hasMany(
+-            DetailPeminjaman::class,
+-            'peminjaman_id'
+-        );
+-    }
+-}
+\ No newline at end of file
+diff --git a/phpunit.xml b/phpunit.xml
+index 71166d3..5868521 100644
+--- a/phpunit.xml
++++ b/phpunit.xml
+@@ -30,6 +30,16 @@
+         <env name="DB_URL" value=""/>
+         <env name="MAIL_MAILER" value="array"/>
+         <env name="NOTIFY_EMAIL" value="true"/>
++        <!-- Isolasi layanan eksternal: kunci asli di .env TIDAK boleh ikut terbaca saat tes (tes memakai config()/Http::fake sendiri). -->
++        <env name="BITESHIP_API_KEY" value=""/>
++        <env name="MIDTRANS_SERVER_KEY" value=""/>
++        <env name="MIDTRANS_CLIENT_KEY" value=""/>
++        <env name="WHATSAPP_ACCESS_TOKEN" value=""/>
++        <env name="WHATSAPP_PHONE_NUMBER_ID" value=""/>
++        <env name="WHATSAPP_APP_SECRET" value=""/>
++        <env name="WHATSAPP_ADMIN_NUMBER" value=""/>
++        <env name="ORS_API_KEY" value=""/>
++        <env name="GOOGLE_MAPS_BROWSER_KEY" value=""/>
+         <env name="QUEUE_CONNECTION" value="sync"/>
+         <env name="SESSION_DRIVER" value="array"/>
+         <env name="PULSE_ENABLED" value="false"/>
+diff --git a/resources/views/index.blade.php b/resources/views/index.blade.php
+deleted file mode 100644
+index a6a1614..0000000
+--- a/resources/views/index.blade.php
++++ /dev/null
+@@ -1,149 +0,0 @@
+-<!DOCTYPE html>
+-<html lang="id">
+-<head>
+-    <meta charset="UTF-8">
+-    <title>Data Alat LabBorrow</title>
+-
+-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+-          rel="stylesheet">
+-</head>
+-
+-<body class="bg-light">
+-
+-<div class="container mt-5">
+-
+-    <h2>LabBorrow - Data Alat Laboratorium</h2>
+-    <p>Sistem Peminjaman Alat Laboratorium</p>
+-
+-    @if(session('success'))
+-        <div class="alert alert-success">
+-            {{ session('success') }}
+-        </div>
+-    @endif
+-
+-    @if(session('error'))
+-        <div class="alert alert-danger">
+-            {{ session('error') }}
+-        </div>
+-    @endif
+-
+-    @if($errors->any())
+-        <div class="alert alert-danger">
+-            {{ $errors->first() }}
+-        </div>
+-    @endif
+-
+-    <div class="card p-4 mb-4">
+-
+-        <h5>Tambah Alat</h5>
+-
+-        <form action="{{ route('alat.store') }}" method="POST">
+-
+-            @csrf
+-
+-            <input type="text"
+-                   name="nama_alat"
+-                   class="form-control mb-3"
+-                   placeholder="Nama alat"
+-                   required>
+-
+-            <input type="text"
+-                   name="kategori"
+-                   class="form-control mb-3"
+-                   placeholder="Kategori"
+-                   required>
+-
+-            <input type="number"
+-                   name="stok"
+-                   class="form-control mb-3"
+-                   placeholder="Jumlah stok"
+-                   min="0"
+-                   required>
+-
+-            <select name="kondisi" class="form-select mb-3">
+-                <option value="Baik">Baik</option>
+-                <option value="Rusak">Rusak</option>
+-            </select>
+-
+-            <button class="btn btn-primary">
+-                Simpan Alat
+-            </button>
+-
+-        </form>
+-
+-    </div>
+-
+-    <div class="card p-4">
+-
+-        <h5>Daftar Inventaris</h5>
+-
+-        <table class="table table-bordered table-striped mt-3">
+-
+-            <thead>
+-                <tr>
+-                    <th>No</th>
+-                    <th>Nama Alat</th>
+-                    <th>Kategori</th>
+-                    <th>Stok</th>
+-                    <th>Kondisi</th>
+-                    <th>Aksi</th>
+-                </tr>
+-            </thead>
+-
+-            <tbody>
+-
+-                @forelse($alat as $item)
+-
+-                    <tr>
+-                        <td>{{ $loop->iteration }}</td>
+-                        <td>{{ $item->nama_alat }}</td>
+-                        <td>{{ $item->kategori }}</td>
+-                        <td>{{ $item->stok }}</td>
+-                        <td>{{ $item->kondisi }}</td>
+-
+-                        <td>
+-                            <form action="{{ route('alat.destroy', $item->id) }}"
+-                                  method="POST"
+-                                  onsubmit="return confirm('Hapus alat ini?')">
+-
+-                                @csrf
+-                                @method('DELETE')
+-
+-                                <button class="btn btn-danger btn-sm">
+-                                    Hapus
+-                                </button>
+-
+-                            </form>
+-                        </td>
+-                    </tr>
+-
+-                @empty
+-
+-                    <tr>
+-                        <td colspan="6" class="text-center">
+-                            Belum ada data alat.
+-                        </td>
+-                    </tr>
+-
+-                @endforelse
+-
+-            </tbody>
+-
+-        </table>
+-
+-        <a href="{{ route('peminjaman.create') }}"
+-           class="btn btn-success">
+-            Pinjam Alat
+-        </a>
+-
+-        <a href="{{ route('peminjaman.index') }}"
+-           class="btn btn-outline-primary mt-2">
+-            Riwayat Peminjaman
+-        </a>
+-
+-    </div>
+-
+-</div>
+-
+-</body>
+-</html>
+\ No newline at end of file
+diff --git a/resources/views/peminjaman/resources/views/peminjaman/create.blade.php b/resources/views/peminjaman/resources/views/peminjaman/create.blade.php
+deleted file mode 100644
+index a12b883..0000000
+--- a/resources/views/peminjaman/resources/views/peminjaman/create.blade.php
++++ /dev/null
+@@ -1,90 +0,0 @@
+-<!DOCTYPE html>
+-<html lang="id">
+-<head>
+-    <meta charset="UTF-8">
+-    <title>Form Peminjaman</title>
+-
+-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+-          rel="stylesheet">
+-</head>
+-
+-<body class="bg-light">
+-
+-<div class="container mt-5">
+-
+-    <div class="card p-4">
+-
+-        <h3>Form Peminjaman Alat</h3>
+-
+-        @if($errors->any())
+-            <div class="alert alert-danger">
+-                {{ $errors->first() }}
+-            </div>
+-        @endif
+-
+-        <form action="{{ route('peminjaman.store') }}" method="POST">
+-
+-            @csrf
+-
+-            <label>Nama Peminjam</label>
+-            <input type="text"
+-                   name="nama_peminjam"
+-                   class="form-control mb-3"
+-                   required>
+-
+-            <label>NIM</label>
+-            <input type="text"
+-                   name="nim"
+-                   class="form-control mb-3"
+-                   required>
+-
+-            <label>Tanggal Pinjam</label>
+-            <input type="date"
+-                   name="tanggal_pinjam"
+-                   class="form-control mb-3"
+-                   value="{{ date('Y-m-d') }}"
+-                   required>
+-
+-            <label>Tanggal Kembali</label>
+-            <input type="date"
+-                   name="tanggal_kembali"
+-                   class="form-control mb-3">
+-
+-            <label>Pilih Alat</label>
+-            <select name="alat_id" class="form-select mb-3" required>
+-
+-                <option value="">Pilih alat</option>
+-
+-                @foreach($alat as $item)
+-                    <option value="{{ $item->id }}">
+-                        {{ $item->nama_alat }}
+-                        (Stok: {{ $item->stok }})
+-                    </option>
+-                @endforeach
+-
+-            </select>
+-
+-            <label>Jumlah</label>
+-            <input type="number"
+-                   name="jumlah"
+-                   class="form-control mb-3"
+-                   min="1"
+-                   required>
+-
+-            <button class="btn btn-success">
+-                Ajukan Peminjaman
+-            </button>
+-
+-            <a href="{{ route('alat.index') }}"
+-               class="btn btn-secondary">
+-                Kembali
+-            </a>
+-
+-        </form>
+-
+-    </div>
+-
+-</div>
+-
+-</body>
+-</html>
+\ No newline at end of file
+diff --git a/resources/views/peminjaman/resources/views/peminjaman/orders/create.blade.php b/resources/views/peminjaman/resources/views/peminjaman/orders/create.blade.php
+deleted file mode 100644
+index d30c02b..0000000
+--- a/resources/views/peminjaman/resources/views/peminjaman/orders/create.blade.php
++++ /dev/null
+@@ -1,68 +0,0 @@
+-<!DOCTYPE html>
+-<html lang="id">
+-<head>
+-    <meta charset="UTF-8">
+-    <title>Pemesanan Produk</title>
+-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+-          rel="stylesheet">
+-</head>
+-
+-<body class="bg-light">
+-
+-<div class="container mt-5">
+-
+-    <div class="card p-4">
+-
+-        <h3>Form Pemesanan</h3>
+-
+-        <div class="alert alert-info">
+-            Produk: {{ $product->nama_produk }}<br>
+-            Harga: Rp {{ number_format($product->harga, 0, ',', '.') }}<br>
+-            Stok: {{ $product->stok }}
+-        </div>
+-
+-        @if($errors->any())
+-            <div class="alert alert-danger">
+-                {{ $errors->first() }}
+-            </div>
+-        @endif
+-
+-        <form action="{{ route('orders.store', $product->id) }}"
+-              method="POST">
+-
+-            @csrf
+-
+-            <label>Nama Pembeli</label>
+-            <input type="text" name="nama_pembeli"
+-                   class="form-control mb-3" required>
+-
+-            <label>Nomor HP</label>
+-            <input type="text" name="nomor_hp"
+-                   class="form-control mb-3" required>
+-
+-            <label>Jumlah</label>
+-            <input type="number" name="jumlah"
+-                   class="form-control mb-3"
+-                   min="1" max="{{ $product->stok }}" required>
+-
+-            <label>Alamat Pengiriman</label>
+-            <textarea name="alamat"
+-                      class="form-control mb-3" required></textarea>
+-
+-            <button class="btn btn-success">
+-                Buat Pesanan
+-            </button>
+-
+-            <a href="{{ route('products.show', $product->id) }}"
+-               class="btn btn-secondary">
+-                Kembali
+-            </a>
+-
+-        </form>
+-
+-    </div>
+-
+-</div>
+-
+-</body>
+-</html>
+\ No newline at end of file
+diff --git a/resources/views/peminjaman/resources/views/peminjaman/orders/index.blade.php b/resources/views/peminjaman/resources/views/peminjaman/orders/index.blade.php
+deleted file mode 100644
+index 4b9fdbf..0000000
+--- a/resources/views/peminjaman/resources/views/peminjaman/orders/index.blade.php
++++ /dev/null
+@@ -1,72 +0,0 @@
+-<!DOCTYPE html>
+-<html lang="id">
+-<head>
+-    <meta charset="UTF-8">
+-    <title>Riwayat Pesanan</title>
+-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+-          rel="stylesheet">
+-</head>
+-
+-<body class="bg-light">
+-
+-<div class="container mt-5">
+-
+-    <h3>Riwayat Pesanan PasarLokal</h3>
+-
+-    @if(session('success'))
+-        <div class="alert alert-success">
+-            {{ session('success') }}
+-        </div>
+-    @endif
+-
+-    <table class="table table-bordered bg-white mt-4">
+-
+-        <thead>
+-            <tr>
+-                <th>No</th>
+-                <th>Pembeli</th>
+-                <th>Produk</th>
+-                <th>Jumlah</th>
+-                <th>Total Harga</th>
+-                <th>Status</th>
+-            </tr>
+-        </thead>
+-
+-        <tbody>
+-
+-            @forelse($orders as $order)
+-
+-                <tr>
+-                    <td>{{ $loop->iteration }}</td>
+-                    <td>{{ $order->nama_pembeli }}</td>
+-                    <td>{{ $order->product->nama_produk }}</td>
+-                    <td>{{ $order->jumlah }}</td>
+-                    <td>
+-                        Rp {{ number_format($order->total_harga, 0, ',', '.') }}
+-                    </td>
+-                    <td>{{ $order->status }}</td>
+-                </tr>
+-
+-            @empty
+-
+-                <tr>
+-                    <td colspan="6" class="text-center">
+-                        Belum ada pesanan.
+-                    </td>
+-                </tr>
+-
+-            @endforelse
+-
+-        </tbody>
+-
+-    </table>
+-
+-    <a href="{{ route('products.index') }}"
+-       class="btn btn-success">
+-        Kembali ke Marketplace
+-    </a>
+-
+-</div>
+-
+-</body>
+-</html>
+\ No newline at end of file
+diff --git a/resources/views/peminjaman/resources/views/peminjaman/resources/views/peminjaman/index.blade.php b/resources/views/peminjaman/resources/views/peminjaman/resources/views/peminjaman/index.blade.php
+deleted file mode 100644
+index 6e236fb..0000000
+--- a/resources/views/peminjaman/resources/views/peminjaman/resources/views/peminjaman/index.blade.php
++++ /dev/null
+@@ -1,81 +0,0 @@
+-<!DOCTYPE html>
+-<html lang="id">
+-<head>
+-    <meta charset="UTF-8">
+-    <title>Riwayat Peminjaman</title>
+-
+-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+-          rel="stylesheet">
+-</head>
+-
+-<body class="bg-light">
+-
+-<div class="container mt-5">
+-
+-    <h3>Riwayat Peminjaman</h3>
+-
+-    @if(session('success'))
+-        <div class="alert alert-success">
+-            {{ session('success') }}
+-        </div>
+-    @endif
+-
+-    <table class="table table-bordered bg-white mt-3">
+-
+-        <thead>
+-            <tr>
+-                <th>No</th>
+-                <th>Nama</th>
+-                <th>NIM</th>
+-                <th>Alat</th>
+-                <th>Jumlah</th>
+-                <th>Tanggal Pinjam</th>
+-                <th>Status</th>
+-            </tr>
+-        </thead>
+-
+-        <tbody>
+-
+-            @forelse($peminjaman as $item)
+-
+-                <tr>
+-                    <td>{{ $loop->iteration }}</td>
+-                    <td>{{ $item->nama_peminjam }}</td>
+-                    <td>{{ $item->nim }}</td>
+-                    <td>
+-                        @foreach($item->detail as $detail)
+-                            {{ $detail->alat->nama_alat }}<br>
+-                        @endforeach
+-                    </td>
+-                    <td>
+-                        @foreach($item->detail as $detail)
+-                            {{ $detail->jumlah }}<br>
+-                        @endforeach
+-                    </td>
+-                    <td>{{ $item->tanggal_pinjam }}</td>
+-                    <td>{{ $item->status }}</td>
+-                </tr>
+-
+-            @empty
+-
+-                <tr>
+-                    <td colspan="7" class="text-center">
+-                        Belum ada peminjaman.
+-                    </td>
+-                </tr>
+-
+-            @endforelse
+-
+-        </tbody>
+-
+-    </table>
+-
+-    <a href="{{ route('alat.index') }}"
+-       class="btn btn-primary">
+-        Kembali ke Data Alat
+-    </a>
+-
+-</div>
+-
+-</body>
+-</html>
+\ No newline at end of file
+diff --git a/resources/views/sellers/show.blade.php b/resources/views/sellers/show.blade.php
+index c3297ca..40212ee 100644
+--- a/resources/views/sellers/show.blade.php
++++ b/resources/views/sellers/show.blade.php
+@@ -1,9 +1,10 @@
+ @extends('layouts.public')
+ @section('title', $seller->nama_tampil.' — Toko')
+ @section('content')
+-@php($mapLat = $seller->latitude !== null ? \App\Services\GeoService::publicCoordinate((float) $seller->latitude) : null)
+-@php($mapLng = $seller->longitude !== null ? \App\Services\GeoService::publicCoordinate((float) $seller->longitude) : null)
+ @php
++    // Semua variabel dihitung dalam satu blok (direktif inline sebelum blok memicu salah-parse Blade).
++    $mapLat = $seller->latitude !== null ? \App\Services\GeoService::publicCoordinate((float) $seller->latitude) : null;
++    $mapLng = $seller->longitude !== null ? \App\Services\GeoService::publicCoordinate((float) $seller->longitude) : null;
+     $wa = null;
+     if ($seller->whatsapp_phone) {
+         $n = preg_replace('/[^0-9]/', '', $seller->whatsapp_phone);
+diff --git a/tests/Feature/GeoShippingTest.php b/tests/Feature/GeoShippingTest.php
+index 72f8eae..1dc6202 100644
+--- a/tests/Feature/GeoShippingTest.php
++++ b/tests/Feature/GeoShippingTest.php
+@@ -182,7 +182,7 @@ public function test_rates_errors_are_mapped(): void
+ 
+     private function checkoutPayload(array $o = []): array
+     {
+-        return array_merge(['nomor_hp' => '081234567890', 'jumlah' => 2, 'alamat' => 'Jl. Merdeka No. 1 Bandung', 'kode_pos' => '40115', 'kurir' => 'jne', 'layanan' => 'reg'], $o);
++        return array_merge(['nomor_hp' => '081234567890', 'jumlah' => 2, 'alamat' => 'Jl. Merdeka No. 1 Bandung', 'kota_tujuan' => 'Medan', 'payment_method' => 'cod', 'kode_pos' => '40115', 'kurir' => 'jne', 'layanan' => 'reg'], $o);
+     }
+ 
+     public function test_checkout_recomputes_shipping_on_server_and_ignores_client_price(): void
+@@ -226,7 +226,7 @@ public function test_checkout_without_biteship_keeps_old_flow(): void
+         config(['services.biteship.api_key' => null]);
+         Queue::fake([ResolveOrderLocation::class]);
+         $p = $this->makeProduct($this->makeSeller(), ['stok' => 5]);
+-        $this->actingAs($this->makeBuyer())->post("/orders/{$p->id}", ['nomor_hp' => '081234567890', 'jumlah' => 1, 'alamat' => 'Jl. Merdeka No. 1 Medan'])->assertRedirect('/orders');
++        $this->actingAs($this->makeBuyer())->post("/orders/{$p->id}", ['nomor_hp' => '081234567890', 'jumlah' => 1, 'alamat' => 'Jl. Merdeka No. 1 Medan', 'kota_tujuan' => 'Medan', 'payment_method' => 'cod'])->assertRedirect('/orders');
+         $this->assertEquals(0, (float) Order::first()->ongkir);
+     }
+ 
+diff --git a/tests/Feature/MarketplaceFeaturesTest.php b/tests/Feature/MarketplaceFeaturesTest.php
+index 41e6489..7d0f828 100644
+--- a/tests/Feature/MarketplaceFeaturesTest.php
++++ b/tests/Feature/MarketplaceFeaturesTest.php
+@@ -175,9 +175,9 @@ public function test_order_with_variant_then_buyer_cancel_restocks(): void
+         $p->syncFromVariants();
+ 
+         // varian wajib dipilih
+-        $this->actingAs($buyer)->post("/orders/{$p->id}", ['nomor_hp' => '081234567890', 'jumlah' => 1, 'alamat' => 'Jl. Merdeka No. 1'])->assertSessionHasErrors('variant_id');
++        $this->actingAs($buyer)->post("/orders/{$p->id}", ['nomor_hp' => '081234567890', 'jumlah' => 1, 'alamat' => 'Jl. Merdeka No. 1', 'kota_tujuan' => 'Medan', 'payment_method' => 'cod'])->assertSessionHasErrors('variant_id');
+ 
+-        $this->actingAs($buyer)->post("/orders/{$p->id}", ['variant_id' => $v->id, 'nomor_hp' => '081234567890', 'jumlah' => 2, 'alamat' => 'Jl. Merdeka No. 1'])->assertRedirect('/orders');
++        $this->actingAs($buyer)->post("/orders/{$p->id}", ['variant_id' => $v->id, 'nomor_hp' => '081234567890', 'jumlah' => 2, 'alamat' => 'Jl. Merdeka No. 1', 'kota_tujuan' => 'Medan', 'payment_method' => 'cod'])->assertRedirect('/orders');
+         $order = Order::firstOrFail();
+         $this->assertEquals(40000, (float) $order->total_harga);
+         $this->assertSame('Pedas · 250 gr', $order->varian);
+@@ -206,7 +206,7 @@ public function test_cannot_cancel_after_seller_processes(): void
+         $seller = $this->seller();
+         $buyer = $this->buyer();
+         $p = $this->product($seller);
+-        $this->actingAs($buyer)->post("/orders/{$p->id}", ['nomor_hp' => '081234567890', 'jumlah' => 3, 'alamat' => 'Jl. Merdeka No. 1']);
++        $this->actingAs($buyer)->post("/orders/{$p->id}", ['nomor_hp' => '081234567890', 'jumlah' => 3, 'alamat' => 'Jl. Merdeka No. 1', 'kota_tujuan' => 'Medan', 'payment_method' => 'cod']);
+         $order = Order::firstOrFail();
+         $this->assertSame(7, $p->fresh()->stok);
+ 
+@@ -235,7 +235,7 @@ public function test_reviews_only_after_completed_order_and_rating_aggregates():
+         $this->actingAs($buyer)->post("/products/{$p->id}/reviews", ['rating' => 5, 'komentar' => 'Enak'])->assertSessionHas('error');
+         $this->assertSame(0, Review::count());
+ 
+-        $this->actingAs($buyer)->post("/orders/{$p->id}", ['nomor_hp' => '081234567890', 'jumlah' => 1, 'alamat' => 'Jl. Merdeka No. 1']);
++        $this->actingAs($buyer)->post("/orders/{$p->id}", ['nomor_hp' => '081234567890', 'jumlah' => 1, 'alamat' => 'Jl. Merdeka No. 1', 'kota_tujuan' => 'Medan', 'payment_method' => 'cod']);
+         $order = Order::firstOrFail();
+         $this->actingAs($buyer)->post("/products/{$p->id}/reviews", ['rating' => 5])->assertSessionHas('error'); // belum selesai
+         $order->update(['status' => 'Selesai']);
+diff --git a/tests/Feature/NotificationTest.php b/tests/Feature/NotificationTest.php
+index fa6c7e7..67c4c44 100644
+--- a/tests/Feature/NotificationTest.php
++++ b/tests/Feature/NotificationTest.php
+@@ -21,7 +21,7 @@ class NotificationTest extends TestCase
+     private function place($buyer, $p, array $o = [])
+     {
+         return $this->actingAs($buyer)->post("/orders/{$p->id}", array_merge(
+-            ['nomor_hp' => '081234567890', 'jumlah' => 1, 'alamat' => 'Jl. Merdeka No. 1 Medan', 'whatsapp_opt_in' => 1], $o));
++            ['nomor_hp' => '081234567890', 'jumlah' => 1, 'alamat' => 'Jl. Merdeka No. 1 Medan', 'kota_tujuan' => 'Medan', 'payment_method' => 'cod', 'whatsapp_opt_in' => 1], $o));
+     }
+ 
+     public function test_new_order_queues_whatsapp_only_for_opted_in_and_never_blocks(): void
+diff --git a/tests/Feature/OrderFlowTest.php b/tests/Feature/OrderFlowTest.php
+index d1aba08..2cb4dce 100644
+--- a/tests/Feature/OrderFlowTest.php
++++ b/tests/Feature/OrderFlowTest.php
+@@ -46,7 +46,7 @@ private function order(User $buyer, Product $p, array $o = []): Order
+     private function place(User $buyer, Product $p, array $o = [])
+     {
+         return $this->actingAs($buyer)->post("/orders/{$p->id}", array_merge(
+-            ['nomor_hp' => '0812345678', 'jumlah' => 1, 'alamat' => 'Jl. Merdeka No. 1 Balige'], $o));
++            ['nomor_hp' => '0812345678', 'jumlah' => 1, 'alamat' => 'Jl. Merdeka No. 1 Balige', 'kota_tujuan' => 'Medan', 'payment_method' => 'cod'], $o));
+     }
+ 
+     public function test_cannot_order_inactive_product_or_more_than_stock(): void
+@@ -71,7 +71,7 @@ public function test_seller_cannot_buy_own_product(): void
+     {
+         $s = $this->seller();
+         $p = $this->product($s);
+-        $this->actingAs($s)->post("/orders/{$p->id}", ['nomor_hp' => '0812345678', 'jumlah' => 1, 'alamat' => 'Jl. Merdeka No. 1'])->assertForbidden();
++        $this->actingAs($s)->post("/orders/{$p->id}", ['nomor_hp' => '0812345678', 'jumlah' => 1, 'alamat' => 'Jl. Merdeka No. 1', 'kota_tujuan' => 'Medan', 'payment_method' => 'cod'])->assertForbidden();
+     }
+ 
+     public function test_seller_must_follow_status_stages(): void
+@@ -305,5 +305,6 @@ public function test_legacy_borrowing_code_is_gone(): void
+             $this->assertFileDoesNotExist(app_path($f.'.php'));
+         }
+         $this->assertDirectoryDoesNotExist(resource_path('views/peminjaman'));
++        $this->assertFileDoesNotExist(resource_path('views/index.blade.php'));
+     }
+ }

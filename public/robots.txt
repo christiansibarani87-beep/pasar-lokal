@@ -1,0 +1,12 @@
+User-agent: *
+Disallow: /admin
+Disallow: /dashboard
+Disallow: /seller
+Disallow: /buyer
+Disallow: /keranjang
+Disallow: /orders
+Disallow: /profile
+Disallow: /favorit
+
+# Setelah dipasang di domain asli, ganti dengan alamat situs Anda:
+# Sitemap: https://domain-anda.com/sitemap.xml

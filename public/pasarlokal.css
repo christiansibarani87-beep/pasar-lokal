@@ -1,0 +1,153 @@
+/* ===== PasarLokal - tema kustom ===== */
+:root {
+    --pl-900: #0d3b2c;
+    --pl-700: #146a4c;
+    --pl-500: #1f9d6b;
+    --pl-100: #e3f4ec;
+    --pl-amber: #f5a524;
+    --pl-amber-dark: #d98a0b;
+    --pl-cream: #faf7ef;
+    --pl-ink: #1c2b25;
+    --pl-muted: #6b7a73;
+    --pl-radius: 18px;
+    --pl-shadow: 0 6px 24px rgba(13, 59, 44, .08);
+    --pl-shadow-lg: 0 14px 38px rgba(13, 59, 44, .16);
+}
+
+body {
+    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    background: var(--pl-cream);
+    color: var(--pl-ink);
+}
+
+/* ---------- Navbar ---------- */
+.pl-navbar {
+    background: rgba(13, 59, 44, .96);
+    backdrop-filter: blur(8px);
+    box-shadow: 0 2px 14px rgba(0, 0, 0, .15);
+}
+.pl-brand { font-weight: 800; letter-spacing: -.3px; color: #fff; font-size: 1.35rem; }
+.pl-brand i { color: var(--pl-amber); }
+.pl-navbar .nav-link { color: rgba(255,255,255,.78); font-weight: 600; border-radius: 10px; padding: .5rem .9rem; }
+.pl-navbar .nav-link:hover,
+.pl-navbar .nav-link.active { color: #fff; background: rgba(255,255,255,.12); }
+
+/* ---------- Tombol ---------- */
+.btn-pl {
+    background: var(--pl-500); border: 0; color: #fff; font-weight: 700;
+    border-radius: 12px; padding: .6rem 1.2rem; transition: .2s;
+}
+.btn-pl:hover { background: var(--pl-700); color: #fff; transform: translateY(-1px); }
+.btn-amber {
+    background: var(--pl-amber); border: 0; color: #3b2a00; font-weight: 700;
+    border-radius: 12px; padding: .6rem 1.2rem; transition: .2s;
+}
+.btn-amber:hover { background: var(--pl-amber-dark); color: #fff; transform: translateY(-1px); }
+.btn-soft {
+    background: var(--pl-100); color: var(--pl-700); border: 0; font-weight: 700; border-radius: 12px;
+}
+.btn-soft:hover { background: #cfeadd; color: var(--pl-900); }
+
+/* ---------- Hero ---------- */
+.hero {
+    position: relative; overflow: hidden; color: #fff;
+    background: linear-gradient(135deg, var(--pl-900) 0%, var(--pl-700) 70%, var(--pl-500) 100%);
+    border-radius: 26px; padding: 56px 40px 48px; box-shadow: var(--pl-shadow-lg);
+}
+.hero::before, .hero::after {
+    content: ""; position: absolute; border-radius: 50%; pointer-events: none;
+}
+.hero::before { width: 340px; height: 340px; right: -80px; top: -120px; background: rgba(245,165,36,.22); }
+.hero::after  { width: 220px; height: 220px; right: 140px; bottom: -110px; background: rgba(255,255,255,.08); }
+.hero h1 { font-weight: 800; letter-spacing: -1px; font-size: clamp(1.9rem, 4vw, 3rem); }
+.hero h1 span { color: var(--pl-amber); }
+.hero p.lead { color: rgba(255,255,255,.85); max-width: 560px; }
+.hero-search {
+    background: #fff; border-radius: 16px; padding: 6px; display: flex; gap: 6px;
+    max-width: 560px; box-shadow: 0 10px 30px rgba(0,0,0,.2); position: relative; z-index: 2;
+}
+.hero-search input { border: 0; box-shadow: none !important; background: transparent; padding-left: 14px; }
+.hero-stats { position: relative; z-index: 2; }
+.hero-stat { background: rgba(255,255,255,.12); border-radius: 14px; padding: 10px 18px; backdrop-filter: blur(4px); }
+.hero-stat strong { display: block; font-size: 1.3rem; }
+.hero-stat small { color: rgba(255,255,255,.75); }
+
+/* ---------- Chip kategori ---------- */
+.chip-row { display: flex; gap: 10px; overflow-x: auto; padding: 4px 2px 12px; scrollbar-width: thin; }
+.chip {
+    white-space: nowrap; padding: .5rem 1.1rem; border-radius: 999px; font-weight: 600; font-size: .9rem;
+    background: #fff; color: var(--pl-700); border: 1.5px solid #dbe9e2; text-decoration: none; transition: .2s;
+}
+.chip:hover { border-color: var(--pl-500); color: var(--pl-900); }
+.chip.active { background: var(--pl-700); border-color: var(--pl-700); color: #fff; }
+
+/* ---------- Kartu produk ---------- */
+.product-card {
+    background: #fff; border-radius: var(--pl-radius); overflow: hidden; height: 100%;
+    box-shadow: var(--pl-shadow); transition: transform .25s, box-shadow .25s;
+    display: flex; flex-direction: column;
+}
+.product-card:hover { transform: translateY(-6px); box-shadow: var(--pl-shadow-lg); }
+.product-media { position: relative; display: block; overflow: hidden; aspect-ratio: 4 / 3; background: var(--pl-100); }
+.product-media img { width: 100%; height: 100%; object-fit: cover; transition: transform .5s; }
+.product-card:hover .product-media img { transform: scale(1.07); }
+.badge-cat {
+    position: absolute; left: 12px; top: 12px; background: rgba(255,255,255,.95); color: var(--pl-700);
+    font-size: .72rem; font-weight: 700; padding: .3rem .7rem; border-radius: 999px;
+}
+.sold-out {
+    position: absolute; inset: 0; background: rgba(13,59,44,.6); color: #fff; display: flex;
+    align-items: center; justify-content: center; font-weight: 800; letter-spacing: .5px;
+}
+.product-body { padding: 16px 18px 18px; display: flex; flex-direction: column; flex: 1; }
+.product-title { font-size: 1.02rem; font-weight: 700; margin-bottom: 4px; line-height: 1.3; }
+.product-title a { color: var(--pl-ink); text-decoration: none; }
+.product-title a:hover { color: var(--pl-700); }
+.product-price { color: var(--pl-700); font-weight: 800; font-size: 1.15rem; margin-bottom: 8px; }
+.product-meta { color: var(--pl-muted); font-size: .82rem; display: flex; gap: 6px; align-items: center; margin-bottom: 2px; }
+.product-actions { margin-top: auto; padding-top: 14px; display: flex; gap: 8px; align-items: center; }
+.product-actions .btn-pl { flex: 1; }
+.stock-pill { font-size: .72rem; font-weight: 700; padding: .25rem .6rem; border-radius: 999px; }
+.stock-ok  { background: var(--pl-100); color: var(--pl-700); }
+.stock-low { background: #fff1d6; color: #9a6200; }
+.stock-out { background: #fde2e2; color: #a12727; }
+
+/* ---------- Panel / form ---------- */
+.panel { background: #fff; border-radius: 22px; box-shadow: var(--pl-shadow); padding: 30px; }
+.form-label { font-weight: 700; font-size: .88rem; }
+.form-control, .form-select { border-radius: 12px; padding: .65rem .9rem; border: 1.5px solid #dde8e2; }
+.form-control:focus, .form-select:focus { border-color: var(--pl-500); box-shadow: 0 0 0 .2rem rgba(31,157,107,.18); }
+.img-preview { width: 100%; aspect-ratio: 4/3; object-fit: cover; border-radius: 16px; background: var(--pl-100); }
+
+/* ---------- Detail produk ---------- */
+.detail-price { font-size: 2rem; font-weight: 800; color: var(--pl-700); }
+.info-tile { background: var(--pl-cream); border-radius: 14px; padding: 12px 16px; height: 100%; }
+.info-tile small { color: var(--pl-muted); display: block; }
+.info-tile strong { font-size: .95rem; }
+
+/* ---------- Pesanan ---------- */
+.stat-card { background: #fff; border-radius: var(--pl-radius); box-shadow: var(--pl-shadow); padding: 20px; display: flex; gap: 16px; align-items: center; }
+.stat-icon { width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center; font-size: 1.5rem; background: var(--pl-100); color: var(--pl-700); flex-shrink: 0; }
+.table-pl { --bs-table-bg: transparent; }
+.table-pl thead th { background: var(--pl-100); color: var(--pl-900); border: 0; font-size: .82rem; text-transform: uppercase; letter-spacing: .4px; }
+.table-pl td { vertical-align: middle; }
+.status-pill { padding: .3rem .8rem; border-radius: 999px; font-size: .78rem; font-weight: 700; }
+.status-menunggu { background: #fff1d6; color: #9a6200; }
+.status-diproses { background: #dbeafe; color: #1d4ed8; }
+.status-selesai { background: var(--pl-100); color: var(--pl-700); }
+.status-dibatalkan { background: #fde2e2; color: #a12727; }
+.thumb-sm { width: 46px; height: 46px; border-radius: 12px; object-fit: cover; background: var(--pl-100); }
+
+/* ---------- Footer ---------- */
+.pl-footer { background: var(--pl-900); color: rgba(255,255,255,.75); margin-top: 72px; }
+
+/* ---------- Animasi masuk ---------- */
+@keyframes fadeUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+.fade-up { animation: fadeUp .55s ease both; }
+.col-anim { animation: fadeUp .5s ease both; }
+
+@media (max-width: 576px) {
+    .hero { padding: 36px 22px; border-radius: 20px; }
+    .panel { padding: 20px; }
+}
+    

@@ -1,0 +1,20 @@
+PETUNJUK PATCH WILAYAH.ID – PASARLOKAL
+
+Salin isi arsip ini ke akar proyek (mis. C:\xampp\htdocs\labborrow) dan izinkan file yang sama untuk diganti.
+
+Perubahan:
+- Profil penjual dan checkout pembeli memilih provinsi, kabupaten/kota, kecamatan, desa/kelurahan dari Wilayah.id.
+- Kode dan nama wilayah tersimpan di profil toko atau snapshot pesanan.
+- Kode pos sekarang opsional. Jika tidak diisi, RajaOngkir mencari berdasarkan nama wilayah; bila hasilnya masih ambigu, aplikasi meminta kode pos untuk memperjelas lokasi.
+- RajaOngkir tetap menghitung tarif menggunakan ID lokasinya sendiri. ORS tetap dipakai untuk geocoding toko.
+- Wilayah.id tidak memerlukan API key.
+
+Setelah menyalin file, jalankan dari CMD:
+C:\xampp\php\php.exe artisan migrate --path=database/migrations/2026_12_04_000001_add_wilayah_codes_to_users_and_orders.php
+C:\xampp\php\php.exe artisan optimize:clear
+
+Migrasi hanya perlu dijalankan sekali. Jika sudah muncul DONE sebelumnya, cukup jalankan optimize:clear.
+
+Kemudian penjual melengkapi alamat dan memilih seluruh tingkatan wilayah di Profil & Akun. Kode pos boleh dikosongkan. Pembeli memilih wilayah saat checkout; kode pos tujuan juga opsional.
+
+Aplikasi memerlukan koneksi internet keluar untuk mengambil data wilayah. Respons Wilayah.id yang berhasil dimuat disimpan di cache Laravel selama 30 hari. File .env tidak disertakan.
